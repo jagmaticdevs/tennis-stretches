@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tennis Stretching Tracker</title>
+<meta name="description" content="Checklist tracker for a tennis warm-up and cool-down routine: reps, hold timers, demo videos, and a stretching streak.">
+
+<!-- iOS home-screen install -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tennis Stretch">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e0f13">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+
+<style>
+:root{
+  --bg:#0e0f13; --card:#181a21; --card-2:#20232c;
+  --text:#f2f3f5; --muted:#9aa0ab; --line:#2b2f3a;
+  --accent:#c9e34d; --accent-ink:#12160a; --danger:#e2685f;
+  --warm:#e0b23c; --cool:#5ec8a0; --info:#6ea8fe;
+  --radius:16px; --pad:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 32px) env(safe-area-inset-left);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px}
+header h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0 0 16px;color:var(--muted);font-size:14px}
+
+.card{
+  background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:var(--pad); margin-bottom:14px;
+}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+
+button{
+  font:inherit; min-height:48px; padding:12px 18px; border-radius:12px;
+  border:1px solid var(--line); background:var(--card-2); color:var(--text);
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+button.danger{color:var(--danger)}
+button:active{opacity:.75}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:14px}
+
+/* Stats strip */
+.stats{display:flex;gap:10px;margin-bottom:14px}
+.stat{
+  flex:1;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:14px 12px;text-align:center;
+}
+.stat .n{font-size:26px;font-weight:700;line-height:1.1}
+.stat .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:4px}
+.stat.streak .n{color:var(--accent)}
+
+/* Phase tabs */
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;min-height:52px}
+.tabs button.active{border-color:transparent;font-weight:700}
+.tabs button[data-phase="warmup"].active{background:var(--warm);color:#1a1405}
+.tabs button[data-phase="cooldown"].active{background:var(--cool);color:#062018}
+.tabs button[data-phase="guide"].active{background:var(--info);color:#04122e}
+
+/* Phase header + progress */
+.phase-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.phase-head .sub{color:var(--muted);font-size:13px;max-width:62%}
+.progress{height:8px;background:var(--card-2);border-radius:8px;overflow:hidden;margin-bottom:16px;border:1px solid var(--line)}
+.progress > i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+
+/* Exercise item */
+.ex{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px;margin-bottom:12px;
+}
+.ex.done{border-color:var(--accent);background:linear-gradient(0deg,rgba(201,227,77,.06),rgba(201,227,77,.06)),var(--card)}
+.ex-top{display:flex;gap:12px;align-items:flex-start}
+.check{
+  flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:2px solid var(--line);
+  background:var(--card-2);display:grid;place-items:center;font-size:19px;color:transparent;
+  cursor:pointer;margin-top:1px;-webkit-tap-highlight-color:transparent;transition:.15s;
+}
+.ex.done .check{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ex-main{flex:1;min-width:0}
+.ex-name{font-weight:600;font-size:16px;margin:0}
+.ex.done .ex-name{text-decoration:line-through;text-decoration-color:var(--muted)}
+.ex-target{font-size:12px;color:var(--muted);margin-top:2px}
+.ex-dose{
+  display:inline-block;font-size:13px;font-weight:600;color:var(--accent-ink);
+  background:var(--accent);border-radius:20px;padding:2px 10px;margin-top:8px;
+}
+.ex-how{margin:10px 0 0;padding-left:18px;font-size:14px;color:#d4d7dd}
+.ex-how li{margin:4px 0}
+.ex-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ex-actions button, .ex-actions a{
+  min-height:40px;padding:8px 12px;font-size:13px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card-2);color:var(--text);
+  text-decoration:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+}
+.ex-actions a.video{color:var(--accent)}
+.timer-btn.running{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.disclose{background:none;border:none;color:var(--muted);font-size:13px;padding:0;min-height:auto;cursor:pointer;text-decoration:underline}
+
+/* Guide tab content */
+.guide-content{font-size:15px;line-height:1.65}
+.guide-content h3{font-size:16px;margin:22px 0 8px}
+.guide-content h3:first-child{margin-top:2px}
+.guide-content p{margin:0 0 12px;color:#dfe2e7}
+.guide-content ul{margin:0 0 12px;padding-left:20px}
+.guide-content li{margin:5px 0}
+.guide-content a{color:var(--accent)}
+.callout{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:14px 0;background:var(--card-2)}
+.callout.note{border-left-color:var(--accent)}
+.callout.warn{border-left-color:var(--danger)}
+.callout.tip{border-left-color:var(--warm)}
+.callout strong{display:block;margin-bottom:4px}
+
+/* Install banner */
+#install{display:none}
+#install.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Tennis Stretching Tracker</h1>
+    <p>Warm up before, cool down after. Tick each stretch — the timed ones tick themselves.</p>
+  </header>
+
+  <div class="card" id="install">
+    <h2>Install</h2>
+    <p class="muted">Add this to your home screen so it opens like a real app and works offline.</p>
+    <button class="primary" id="installBtn">How?</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat streak"><div class="n" id="statStreak">0</div><div class="l">Day streak</div></div>
+    <div class="stat"><div class="n" id="statTotal">0</div><div class="l">Days active</div></div>
+    <div class="stat"><div class="n" id="statToday">0/0</div><div class="l">Today done</div></div>
+  </div>
+
+  <div class="tabs">
+    <button data-phase="warmup" id="tabWarm">Before · Warm-up</button>
+    <button data-phase="cooldown" id="tabCool">After · Cool-down</button>
+    <button data-phase="guide" id="tabGuide">Guide</button>
+  </div>
+
+  <div class="phase-head" id="phaseHead">
+    <div class="sub" id="phaseSub"></div>
+    <button class="disclose" id="toggleHow">Show steps</button>
+  </div>
+  <div class="progress"><i id="phaseBar"></i></div>
+
+  <div id="list"></div>
+
+  <div class="card">
+    <h2>Your data</h2>
+    <p class="muted" id="lastActive" style="margin-top:0"></p>
+    <div class="row">
+      <button id="resetDay">Reset today</button>
+      <button id="exportBtn">Export JSON</button>
+      <button id="importBtn">Import JSON</button>
+      <button class="danger" id="resetBtn">Erase all</button>
+    </div>
+  </div>
+
+  <p class="muted" style="text-align:center">General guidance for healthy players, not medical advice. Stop any stretch that causes sharp pain.</p>
+
+</div>
+
+<script>
+/* ---------- Exercise data ----------------------------------------- */
+/* dose: shown as the pill. seconds: if set, the item gets a hold timer that
+   auto-checks at 0. how: step-by-step. Video links are built from `q`. */
+const EXERCISES = [
+  /* ---- WARM-UP (dynamic, before play) ---- */
+  { id:'w-armcircles', phase:'warmup', name:'Arm circles & shoulder rotations',
+    target:'Shoulders · rotator cuff', dose:'~30 sec', seconds:30,
+    how:['Arms out to the sides at shoulder height.','Small circles growing to big ones for ~15s, then reverse.','Finish with a few big cross-body swings.'],
+    q:'tennis arm circles shoulder warm up' },
+  { id:'w-armswings', phase:'warmup', name:'Arm swings (horizontal crossovers)',
+    target:'Chest · shoulders · upper arms', dose:'12 swings',
+    how:['Swing both arms wide open, then cross them in front of the chest.','Alternate which arm is on top each rep.','Loose and rhythmic — mobilises the arms and chest for serving.'],
+    q:'arm swings crossover dynamic warm up' },
+  { id:'w-wristcircles', phase:'warmup', name:'Wrist circles & openers',
+    target:'Wrists · forearms', dose:'10 each way',
+    how:['Interlace fingers and roll the wrists in slow circles, 10 each direction.','Then spread the fingers wide and make gentle fists a few times.','Preps the wrist and forearm for grip and racquet control.'],
+    q:'wrist circles mobility warm up tennis' },
+  { id:'w-legswings', phase:'warmup', name:'Leg swings — front-back & side-side',
+    target:'Hips · hamstrings · groin', dose:'10 each way / leg',
+    how:['Hold the fence. Swing one leg forward and back like a pendulum, 10 reps.','Turn to face the fence and swing the same leg across your body, 10 reps.','Keep the torso upright; let the leg do the moving. Switch legs.'],
+    q:'leg swings dynamic warm up' },
+  { id:'w-lunges', phase:'warmup', name:'Walking lunges with torso twist',
+    target:'Hip flexors · quads · glutes · trunk', dose:'6–8 / leg',
+    how:['Step into a lunge, front knee over the ankle.','At the bottom, rotate your torso toward the front leg.','Push through the front heel, step through, lunge the other side.'],
+    q:'walking lunge with twist warm up' },
+  { id:'w-latlunge', phase:'warmup', name:'Lateral (side) lunges',
+    target:'Groin · adductors · hips', dose:'6–8 / side',
+    how:['Step wide to one side, bending that knee, pushing hips back.','Other leg stays straight — feel the inner-thigh stretch.','Push back to centre and step to the other side.'],
+    q:'lateral side lunge warm up' },
+  { id:'w-trunkrot', phase:'warmup', name:'Standing trunk rotations',
+    target:'Lower back · obliques · spine', dose:'12 rotations',
+    how:['Feet shoulder-width, knees soft, arms relaxed.','Rotate the torso left and right, letting the arms swing around you.','Controlled and smooth — wakes up the rotational core and lower back.'],
+    q:'standing trunk rotation twist lower back warm up' },
+  { id:'w-catcamel', phase:'warmup', name:'Cat–camel (standing or on all fours)',
+    target:'Lower back · spinal mobility', dose:'8–10 reps',
+    how:['On all fours (or hands on knees standing): round the spine up like a cat.','Then arch it down, lifting the chest and tailbone.','Move with your breath through the full range, 8–10 slow reps.'],
+    q:'cat camel cat cow lower back mobility' },
+  { id:'w-highknees', phase:'warmup', name:'High knees & butt kicks',
+    target:'Quads · hamstrings · calves · heart rate', dose:'2 lengths each',
+    how:['Over ~15m or on the spot: drive knees up toward the chest.','Turn around and flick heels up toward the glutes (butt kicks).','Build the pace — this lifts the intensity.'],
+    q:'high knees butt kicks warm up drill' },
+  { id:'w-hiprot', phase:'warmup', name:'Hip rotations — open & close the gate',
+    target:'Hip joint · glutes', dose:'6–8 each way / leg',
+    how:['Standing on one leg, lift the other knee to hip height in front.','Rotate the knee out to the side and down — "open the gate".','Reverse to "close the gate". Switch legs.'],
+    q:'open the gate hip mobility drill' },
+  { id:'w-minitennis', phase:'warmup', name:'On-court finish — mini-tennis',
+    target:'Whole body · stroke timing', dose:'5–10 min',
+    how:['Rally from inside the service boxes with soft, short strokes.','Step back to the baseline, lengthening the swings.','Progress serves 50% → 75% → full pace. Never let your first serve be full pace.'],
+    q:'mini tennis warm up progression' },
+
+  /* ---- COOL-DOWN (static, after play) — standard dose: hold 20–30s x3–4 ---- */
+  { id:'c-crossbody', phase:'cooldown', name:'Cross-body shoulder stretch',
+    target:'Rear shoulder · rotator cuff', dose:'Hold 20–30s ×3–4 / arm', seconds:30,
+    how:['Bring one arm straight across your chest.','Use the other hand above the elbow to draw it closer.','Keep the shoulder down, not shrugged toward the ear.'],
+    q:'cross body shoulder stretch how to' },
+  { id:'c-triceps', phase:'cooldown', name:'Overhead triceps & lat stretch',
+    target:'Triceps · lats · shoulder', dose:'Hold 20–30s ×3–4 / arm', seconds:30,
+    how:['Reach one arm overhead, bend the elbow so the hand drops behind the neck.','Gently press the bent elbow back and inward with the other hand.','Feel it down the back of the arm and along the side of the torso.'],
+    q:'overhead triceps stretch how to' },
+  { id:'c-forearm', phase:'cooldown', name:'Forearm & wrist — flexors + extensors',
+    target:'Forearm · wrist · elbow (tennis elbow)', dose:'Hold 20–30s ×3–4 each way', seconds:30,
+    how:['Extensor: arm out, palm down; gently pull the fingers back toward you.','Flexor: arm out, palm up; gently pull the fingers down toward the floor.','Chronic forearm tightness feeds tennis elbow — don’t skip this.'],
+    q:'forearm flexor extensor stretch tennis elbow' },
+  { id:'c-hamstring', phase:'cooldown', name:'Hamstring stretch',
+    target:'Hamstrings · lower back', dose:'Hold 20–30s ×3–4 / leg', seconds:30,
+    how:['Heel on a low step, leg straight, toes up.','Hinge forward from the hips with a flat back (don’t round the spine).','Feel it up the back of the thigh.'],
+    q:'standing hamstring stretch how to' },
+  { id:'c-quad', phase:'cooldown', name:'Quad & hip-flexor stretch',
+    target:'Quads · hip flexors', dose:'Hold 20–30s ×3–4 / leg', seconds:30,
+    how:['Stand on one leg (hold the fence), grip the other ankle behind you.','Draw the heel toward the glute, knees close together.','Push hips slightly forward; don’t arch the lower back.'],
+    q:'standing quad hip flexor stretch' },
+  { id:'c-figure4', phase:'cooldown', name:'Figure-4 glute & hip stretch',
+    target:'Glutes · deep hip rotators', dose:'Hold 20–30s ×3–4 / side', seconds:30,
+    how:['Cross one ankle over the opposite thigh, making a "4".','Standing or lying, sit back / draw the thigh toward your chest.','Feel it deep in the glute of the crossed leg.'],
+    q:'figure 4 glute stretch how to' },
+  { id:'c-calf', phase:'cooldown', name:'Calf & Achilles stretch',
+    target:'Calves · Achilles', dose:'Hold 20–30s ×3–4 / leg', seconds:30,
+    how:['Stagger feet facing the fence, back leg straight, heel down, lean in (upper calf).','Then bend the back knee slightly, heel still down (lower calf / Achilles).','Hold each variation each leg.'],
+    q:'calf achilles stretch wall how to' },
+  { id:'c-trunk', phase:'cooldown', name:'Trunk / lower-back rotation',
+    target:'Trunk · lower back · obliques', dose:'Hold 20–30s ×3–4 / side', seconds:30,
+    how:['Sit with one leg extended, cross the other foot over it, knee bent.','Rotate the torso toward the bent knee, opposite elbow against the knee.','Gentle lever — a controlled unwind for the spine.'],
+    q:'seated spinal twist lower back stretch' },
+];
+
+/* ---------- Guide tab content ------------------------------------- */
+const GUIDE_HTML = `
+  <h3>How to use this</h3>
+  <p>Two routines, and the order matters. Do the <strong>Warm-up before you play</strong> — moving stretches that raise your heart rate and prime muscles for explosive tennis. Do the <strong>Cool-down after you play</strong> — held stretches that ease tight muscles while they're warm and build flexibility.</p>
+  <div class="callout warn"><strong>Don't swap them</strong>Holding long static stretches <em>before</em> a match temporarily cuts the force and power your muscles can produce — an effect that can last up to an hour. Save the long holds for after.</div>
+
+  <h3>The science in 60 seconds</h3>
+  <p>Muscles produce more force when they're warm and recently activated, not when they've been held in a long stretch — which is why the two routines use opposite methods.</p>
+  <ul>
+    <li><strong>Before — dynamic.</strong> Controlled, repeated movements through a full range. A controlled trial in competitive junior players found a dynamic warm-up produced faster sprints, higher jumps, and quicker, more accurate serves than a traditional warm-up — still measurable 30 minutes into match play.</li>
+    <li><strong>After — static.</strong> Slow stretches held in one position. On warm muscles after play they help you relax, reduce next-day soreness, and gradually improve flexibility.</li>
+  </ul>
+  <div class="callout note"><strong>If you only stretch statically before a match</strong>Leave at least 30 minutes before the first point and follow it with dynamic movement — otherwise you step on court with less power than you started with.</div>
+
+  <h3>How long, how often</h3>
+  <ul>
+    <li><strong>Warm-up (before):</strong> 6–10 controlled reps per movement, or 10–15s of continuous motion, building intensity. ~10–15 min, then 5–10 min of on-court mini-tennis.</li>
+    <li><strong>Cool-down (after):</strong> hold each stretch 20–30s, repeat 3–4× per side, no bouncing, breathe. ~8–10 min.</li>
+    <li><strong>Frequency:</strong> warm-up before every session; cool-down after every session ideally, at minimum after hard matches.</li>
+  </ul>
+  <div class="callout tip"><strong>Extra flexibility work</strong>The cool-down stretches also work as a stand-alone flexibility session on off days — but only once you're fully warm. Cold static stretching gives less range and more risk.</div>
+
+  <h3>Common mistakes &amp; safety</h3>
+  <ul>
+    <li><strong>Static stretching cold, before play.</strong> The most common error — it saps power and doesn't prevent injury the way a dynamic warm-up does.</li>
+    <li><strong>Bouncing to go deeper.</strong> Ballistic bouncing triggers the muscle to tighten protectively and risks small tears. Ease in and hold still.</li>
+    <li><strong>Chasing pain.</strong> A stretch should feel like firm tension, not sharp pain. Back off to mild tension.</li>
+    <li><strong>Holding your breath.</strong> Exhale as you ease into each stretch; the muscle relaxes further as you breathe out.</li>
+    <li><strong>Skipping the forearms.</strong> Tight wrist flexors and extensors feed directly into tennis elbow.</li>
+  </ul>
+  <div class="callout warn"><strong>When to see a professional</strong>This is general guidance for healthy players. If you have a current injury or recurring pain (especially elbow, shoulder, or knee), a physiotherapist can build a program specific to you. Persistent pain is a signal to get assessed, not to stretch through.</div>
+
+  <h3>Sources</h3>
+  <p>Last reviewed 19 Jul 2026.</p>
+  <ul>
+    <li><a href="https://www.usta.com/en/home/improve/tips-and-instruction/national/dynamic-warm-up-and-flexibility-training.html" target="_blank" rel="noopener">USTA — Dynamic Warm-Up &amp; Flexibility Training</a></li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4829215/" target="_blank" rel="noopener">Dynamic vs Traditional Warm-Up in Elite Junior Tennis Players (PLOS One / PMC)</a></li>
+    <li><a href="https://www.tennisnation.com/free-lessons/training/tennis-stretches-after-match-play/" target="_blank" rel="noopener">Tennis Nation — Cool-Down Stretch Routine</a></li>
+    <li><a href="https://www.physioinq.com.au/blog/7-best-stretches-for-tennis-players" target="_blank" rel="noopener">Physio Inq — Best Stretches for Tennis Players</a></li>
+  </ul>
+`;
+
+/* ---------- Storage ------------------------------------------------ */
+const KEY = 'tennis-stretching-tracker.v1';
+const DEFAULTS = { version:1, created:Date.now(), log:{} };
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return structuredClone(DEFAULTS);
+    const data = JSON.parse(raw);
+    return migrate({ ...structuredClone(DEFAULTS), ...data });
+  }catch(e){
+    console.warn('Storage unreadable, starting fresh', e);
+    return structuredClone(DEFAULTS);
+  }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+                catch(e){ console.warn('Save failed', e); } }
+function migrate(d){ if(!d.log || typeof d.log!=='object') d.log={}; return d; }
+
+let state = load();
+let activePhase = 'warmup';
+let showHow = false;
+
+/* ---------- Date helpers (LOCAL date, not UTC) --------------------- */
+function todayKey(d=new Date()){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function dayEntry(k=todayKey()){
+  if(!state.log[k]) state.log[k]={done:{}};
+  if(!state.log[k].done) state.log[k].done={};
+  return state.log[k];
+}
+function dayHasActivity(k){ const e=state.log[k]; return !!(e && e.done && Object.values(e.done).some(Boolean)); }
+
+function currentStreak(){
+  let n=0; const d=new Date();
+  // If today has no activity yet, the streak still stands from yesterday back.
+  if(!dayHasActivity(todayKey(d))) d.setDate(d.getDate()-1);
+  while(dayHasActivity(todayKey(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function totalDays(){ return Object.keys(state.log).filter(dayHasActivity).length; }
+function lastActive(){
+  const days=Object.keys(state.log).filter(dayHasActivity).sort();
+  return days.length? days[days.length-1] : null;
+}
+
+/* ---------- Actions ------------------------------------------------ */
+function toggle(id){
+  const done = dayEntry().done;
+  if(done[id]) delete done[id]; else done[id]=true;
+  save(); render();
+}
+
+/* ---------- Timers ------------------------------------------------- */
+const timers = {}; // id -> {remaining, handle}
+function startTimer(id, seconds){
+  if(timers[id]){ clearInterval(timers[id].handle); delete timers[id]; render(); return; }
+  timers[id] = { remaining:seconds, handle:setInterval(()=>tick(id), 1000) };
+  render();
+}
+function tick(id){
+  const t=timers[id]; if(!t) return;
+  t.remaining--;
+  if(t.remaining<=0){
+    clearInterval(t.handle); delete timers[id];
+    if(!dayEntry().done[id]) dayEntry().done[id]=true; // auto-check on finish
+    save();
+  }
+  render();
+}
+
+/* ---------- Render ------------------------------------------------- */
+function render(){
+  document.getElementById('statStreak').textContent = currentStreak();
+  document.getElementById('statTotal').textContent = totalDays();
+  const done = dayEntry().done;
+  const doneCount = EXERCISES.filter(e=>done[e.id]).length;
+  document.getElementById('statToday').textContent = doneCount+'/'+EXERCISES.length;
+
+  document.getElementById('tabWarm').classList.toggle('active', activePhase==='warmup');
+  document.getElementById('tabCool').classList.toggle('active', activePhase==='cooldown');
+  document.getElementById('tabGuide').classList.toggle('active', activePhase==='guide');
+
+  // Guide tab: show reference content, hide the checklist chrome.
+  const isGuide = activePhase==='guide';
+  document.getElementById('phaseHead').style.display = isGuide ? 'none' : '';
+  document.querySelector('.progress').style.display = isGuide ? 'none' : '';
+  if(isGuide){
+    document.getElementById('list').innerHTML = '<div class="guide-content">'+GUIDE_HTML+'</div>';
+    return;
+  }
+
+  const list = EXERCISES.filter(e=>e.phase===activePhase);
+  const phaseDone = list.filter(e=>done[e.id]).length;
+  document.getElementById('phaseSub').textContent = activePhase==='warmup'
+    ? 'Do these BEFORE you play — controlled, no long holds.'
+    : 'Do these AFTER you play — hold, breathe, no bouncing.';
+  document.getElementById('phaseBar').style.width = (list.length? (phaseDone/list.length*100):0)+'%';
+  document.getElementById('toggleHow').textContent = showHow ? 'Hide steps' : 'Show steps';
+
+  const la = lastActive();
+  document.getElementById('lastActive').textContent = la
+    ? 'Last active: '+la+' · '+totalDays()+' days logged'
+    : 'No sessions logged yet — tick your first stretch to start a streak.';
+
+  const wrap = document.getElementById('list');
+  wrap.innerHTML='';
+  list.forEach(e=>{
+    const isDone = !!done[e.id];
+    const t = timers[e.id];
+    const el = document.createElement('div');
+    el.className = 'ex'+(isDone?' done':'');
+
+    const how = showHow && e.how ? '<ul class="ex-how">'+e.how.map(s=>'<li>'+s+'</li>').join('')+'</ul>' : '';
+    const videoUrl = 'https://www.youtube.com/results?search_query='+encodeURIComponent(e.q);
+    const timerBtn = e.seconds
+      ? '<button class="timer-btn'+(t?' running':'')+'" data-timer="'+e.id+'" data-sec="'+e.seconds+'">'
+        + (t ? '⏸ '+t.remaining+'s' : '▶ '+e.seconds+'s') + '</button>'
+      : '';
+
+    el.innerHTML =
+      '<div class="ex-top">'
+      + '<div class="check" data-toggle="'+e.id+'" role="checkbox" aria-checked="'+isDone+'" tabindex="0">✓</div>'
+      + '<div class="ex-main">'
+      +   '<p class="ex-name">'+e.name+'</p>'
+      +   '<div class="ex-target">'+e.target+'</div>'
+      +   '<span class="ex-dose">'+e.dose+'</span>'
+      +   how
+      +   '<div class="ex-actions">'
+      +     timerBtn
+      +     '<a class="video" href="'+videoUrl+'" target="_blank" rel="noopener">▶ Watch demo</a>'
+      +   '</div>'
+      + '</div>'
+      + '</div>';
+    wrap.appendChild(el);
+  });
+}
+
+/* ---------- Event wiring (delegated) ------------------------------- */
+document.getElementById('list').addEventListener('click', ev=>{
+  const tog = ev.target.closest('[data-toggle]');
+  if(tog){ toggle(tog.getAttribute('data-toggle')); return; }
+  const tim = ev.target.closest('[data-timer]');
+  if(tim){ startTimer(tim.getAttribute('data-timer'), +tim.getAttribute('data-sec')); return; }
+});
+document.getElementById('list').addEventListener('keydown', ev=>{
+  const tog = ev.target.closest('[data-toggle]');
+  if(tog && (ev.key===' '||ev.key==='Enter')){ ev.preventDefault(); toggle(tog.getAttribute('data-toggle')); }
+});
+document.getElementById('tabWarm').onclick = ()=>{ activePhase='warmup'; render(); };
+document.getElementById('tabCool').onclick = ()=>{ activePhase='cooldown'; render(); };
+document.getElementById('tabGuide').onclick = ()=>{ activePhase='guide'; render(); };
+document.getElementById('toggleHow').onclick = ()=>{ showHow=!showHow; render(); };
+
+document.getElementById('resetDay').onclick = ()=>{
+  if(!confirm('Clear today’s ticks? Your streak and history stay.')) return;
+  state.log[todayKey()]={done:{}};
+  Object.values(timers).forEach(t=>clearInterval(t.handle));
+  for(const k in timers) delete timers[k];
+  save(); render();
+};
+document.getElementById('resetBtn').onclick = ()=>{
+  if(!confirm('Erase ALL saved data and history? This cannot be undone.')) return;
+  state = structuredClone(DEFAULTS); save(); render();
+};
+document.getElementById('exportBtn').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: KEY.replace(/\./g,'-')+'-'+todayKey()+'.json'
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById('importBtn').onclick = ()=>{
+  const inp = Object.assign(document.createElement('input'), {type:'file', accept:'.json,application/json'});
+  inp.onchange = async ()=>{
+    try{
+      const parsed = JSON.parse(await inp.files[0].text());
+      if(typeof parsed!=='object' || parsed===null) throw 0;
+      state = migrate({ ...structuredClone(DEFAULTS), ...parsed });
+      save(); render();
+    }catch(e){ alert('That file could not be read.'); }
+  };
+  inp.click();
+};
+
+/* ---------- Install prompt ----------------------------------------- */
+(function(){
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+                     || window.navigator.standalone;
+  if(standalone) return;
+  const el = document.getElementById('install');
+  el.classList.add('show');
+  document.getElementById('installBtn').onclick = ()=>{
+    alert('In Safari: tap the Share button, then choose "Add to Home Screen".');
+  };
+})();
+
+render();
+</script>
+</body>
+</html>
